@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ISHEN Business Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head><body>
+<section id="login"><form id="lf" class="box"><h1>ISHEN</h1><p class="muted">Admin Sign In</p>
+<label>Username<input name="username" required autocomplete="username"></label>
+<label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+<button class="btn">Sign In</button><p id="le" class="err"></p></form></section>
+<section id="app" hidden>
+<aside id="side"><div class="logo">ISHEN</div><nav id="nav"></nav><button class="btn ghost" id="out">Logout</button></aside>
+<main><header><button id="burger" class="btn ghost">☰</button><span class="muted" id="who"></span></header><div id="view"></div></main></section>
+<div id="toasts"></div>
+<script src="js/app.js"></script></body></html>
