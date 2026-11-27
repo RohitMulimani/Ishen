@@ -30,7 +30,7 @@ const ask = async (msg, fn) => { if (confirm(msg)) try { await fn(); } catch (e)
 const dlg = (...a) => modal(...a);
 
 /* ---------- auth & routing ---------- */
-const PAGES = { dashboard: 'Dashboard', inventory: 'Inventory', products: 'Products', orders: 'Orders', calculator: 'Profit Calculator', expenses: 'Expenses' };
+const PAGES = { dashboard: 'Dashboard', inventory: 'Inventory', products: 'Products', orders: 'Orders',partners: 'Partners', calculator: 'Profit Calculator', expenses: 'Expenses' };
 $('#nav').innerHTML = Object.entries(PAGES).map(([k, v]) => `<a href="#${k}" data-p="${k}">${v}</a>`).join('');
 function logout() { localStorage.removeItem('token'); $('#app').hidden = true; $('#login').hidden = false; }
 $('#out').onclick = logout; $('#burger').onclick = () => $('#side').classList.toggle('open');
@@ -54,6 +54,7 @@ const pages = {};
 
 pages.dashboard = async () => {
   const d = await api('/dashboard');
+  const partnerData = await api('/partners');
 
   const c = [
     ['Products', d.total_products],
@@ -96,6 +97,20 @@ pages.dashboard = async () => {
         ${d.best_sellers.map(b => `<p>${esc(b.product_name)} — ${b.qty} sold</p>`).join('') || '<p class="muted">No sales yet.</p>'}
       </div>
     </div>
+
+    <h4>Partner Credits</h4>
+
+<div class="cards">
+  ${partnerData.map(p => `
+    <div class="card">
+      <small>${esc(p.name)}</small>
+      <b>${inr(p.total_credit)}</b>
+      <small>
+        ${Number(p.total_bottles || 0)} bottles sold
+      </small>
+    </div>
+  `).join('') || '<p class="muted">No partners added yet.</p>'}
+</div>
 
     <h4>Recent Orders</h4>
     ${table([
@@ -148,6 +163,69 @@ if (window.Chart) {
 }
 }
 
+/* ---------- partners ---------- */
+
+pages.partners = async () => {
+  view.innerHTML = `
+    <div class="head">
+      <h2>Partners</h2>
+      <button class="btn" id="addPartner">+ Add Partner</button>
+    </div>
+    <div id="partnerList"></div>
+  `;
+
+  let partners = [];
+
+  const load = async () => {
+    partners = await api('/partners');
+
+    $('#partnerList').innerHTML = partners.length
+      ? `<div class="cards">
+          ${partners.map(p => `
+            <div class="card">
+              <h3>${esc(p.name)}</h3>
+              <div class="grid">
+                <div>
+                  <small>Total Orders</small>
+                  <b>${Number(p.total_orders || 0)}</b>
+                </div>
+                <div>
+                  <small>Total Bottles Sold</small>
+                  <b>${Number(p.total_bottles || 0)}</b>
+                </div>
+                <div>
+                  <small>Total Sales</small>
+                  <b>${inr(p.total_sales)}</b>
+                </div>
+                <div>
+                  <small>Total Credit Earned</small>
+                  <b>${inr(p.total_credit)}</b>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>`
+      : '<p class="muted">No partners added yet.</p>';
+  };
+
+  $('#addPartner').onclick = () => {
+    dlg(
+      'Add Partner',
+      fld('name', 'Partner Name', '', 'text', 'required maxlength="150"'),
+      async f => {
+        const d = form(f);
+        await api('/partners', {
+          method: 'POST',
+          body: { name: d.name }
+        });
+        toast('Partner added successfully');
+        load();
+      }
+    );
+  };
+
+  await load();
+};
 
 /* ---------- inventory ---------- */
 pages.inventory = async () => {
@@ -184,7 +262,7 @@ pages.products = async () => {
   const recRow = (l = {}) => `<div class="rl" style="grid-template-columns:2fr 1fr auto"><select>${mats.map(m => `<option value="${m.id}" ${m.id == l.material_id ? 'selected' : ''}>${esc(m.name)} (${m.unit})</option>`).join('')}</select><input type="number" step="any" min="0.001" placeholder="Qty per bottle" value="${l.quantity_per_bottle ?? ''}"><button type="button" class="btn sm danger" data-rm>✕</button></div>`;
   const pform = async p => {
     const full = p ? await api('/products/' + p.id) : { recipe: [], is_active: 1 };
-    const f = dlg(p ? 'Edit Product' : 'Add Product', `${fld('name', 'Perfume name', full.name, 'text', 'required')}<div class="two">${fld('sku', 'SKU', full.sku, 'text', 'required')}${fld('size_ml', 'Size (ml)', full.size_ml, 'number', 'step="any" min="1" required')}${fld('selling_price', 'Selling price (₹)', full.selling_price, 'number', 'step="0.01" min="0" required')}${fld('stock_qty', 'Stock (bottles)', full.stock_qty ?? 0, 'number', 'min="0" step="1"')}${fld('low_stock_level', 'Low stock level', full.low_stock_level ?? 5, 'number', 'min="0"')}${sel('is_active', 'Status', [[1, 'Active'], [0, 'Inactive']], full.is_active)}</div>${fld('image_url', 'Image URL (optional)', full.image_url)}${fld('description', 'Description', full.description)}
+    const f = dlg(p ? 'Edit Product' : 'Add Product', `${fld('name', 'Perfume name', full.name, 'text', 'required')}<div class="two">${fld('sku', 'SKU', full.sku, 'text', 'required')}${fld('size_ml', 'Size (ml)', full.size_ml, 'number', 'step="any" min="1" required')}${fld('selling_price', 'Selling price (₹)', full.selling_price, 'number', 'step="0.01" min="0" required')}${fld('wholesale_price', 'Wholesale price (₹)', full.wholesale_price ?? '', 'number', 'step="0.01" min="0"')}${fld('stock_qty', 'Stock (bottles)', full.stock_qty ?? 0, 'number', 'min="0" step="1"')}${fld('low_stock_level', 'Low stock level', full.low_stock_level ?? 5, 'number', 'min="0"')}${sel('is_active', 'Status', [[1, 'Active'], [0, 'Inactive']], full.is_active)}</div>${fld('image_url', 'Image URL (optional)', full.image_url)}${fld('description', 'Description', full.description)}
       <h4 style="margin-top:1rem">Recipe (materials used per bottle)</h4><small>Add oil, alcohol, bottle+cap+sticker, box etc. Cost uses today's material prices.</small><div id="rec">${(full.recipe.length ? full.recipe : [{}]).map(recRow).join('')}</div><button type="button" class="btn sm ghost" id="addr">+ Add material</button>`,
       async f => { const d = form(f); const recipe = [...f.querySelectorAll('#rec .rl')].map(r => ({ material_id: r.querySelector('select').value, quantity_per_bottle: r.querySelector('input').value })); await api('/products' + (p ? '/' + p.id : ''), { method: p ? 'PUT' : 'POST', body: { ...d, recipe } }); toast('Saved'); load(); });
     f.querySelector('#addr').onclick = () => f.querySelector('#rec').insertAdjacentHTML('beforeend', recRow());
@@ -198,7 +276,7 @@ pages.products = async () => {
   };
   const load = async () => {
     rows = await api('/products?search=' + encodeURIComponent($('#q').value));
-    $('#tbl').innerHTML = table([['Product', r => `${esc(r.name)}<br><small>${esc(r.sku)} · ${r.size_ml}ml</small>`], ['Price', r => inr(r.selling_price)], ['Cost', r => inr(r.manufacturing_cost)], ['Profit/bottle', r => `${inr(r.profit_per_bottle)}<br><small>${r.profit_margin}%</small>`], ['Stock', r => `${r.stock_qty} ${r.stock_qty <= r.low_stock_level ? bdg('Low') : ''}`], ['Status', r => r.is_active ? 'Active' : 'Inactive'], ['', r => `<div class="acts">${[['view', 'View'], ['stock', 'Add Stock'], ['edit', 'Edit']].map(a => `<button class="btn sm ghost" data-a="${a[0]}" data-id="${r.id}">${a[1]}</button>`).join('')}<button class="btn sm danger" data-a="del" data-id="${r.id}">Delete</button></div>`]], rows);
+    $('#tbl').innerHTML = table([['Product', r => `${esc(r.name)}<br><small>${esc(r.sku)} · ${r.size_ml}ml</small>`], ['Price', r => inr(r.selling_price)],['Wholesale Price', r => r.wholesale_price == null ? '—' : inr(r.wholesale_price)], ['Cost', r => inr(r.manufacturing_cost)], ['Profit/bottle', r => `${inr(r.profit_per_bottle)}<br><small>${r.profit_margin}%</small>`], ['Stock', r => `${r.stock_qty} ${r.stock_qty <= r.low_stock_level ? bdg('Low') : ''}`], ['Status', r => r.is_active ? 'Active' : 'Inactive'], ['', r => `<div class="acts">${[['view', 'View'], ['stock', 'Add Stock'], ['edit', 'Edit']].map(a => `<button class="btn sm ghost" data-a="${a[0]}" data-id="${r.id}">${a[1]}</button>`).join('')}<button class="btn sm danger" data-a="del" data-id="${r.id}">Delete</button></div>`]], rows);
   };
   $('#tbl').onclick = e => { const b = e.target.closest('[data-a]'); if (b) act[b.dataset.a](rows.find(r => r.id == b.dataset.id)); };
   $('#add').onclick = () => pform(); $('#q').oninput = load; load();
@@ -270,6 +348,7 @@ pages.orders = async () => {
   const newOrder = async () => {
     const prods = (await api('/products?active=1'));
     if (!prods.length) return toast('Add an active product first', 1);
+    const partners = await api('/partners');
    
 const f = dlg('New Order', `
   <div class="order-form">
@@ -277,6 +356,13 @@ const f = dlg('New Order', `
     <div class="order-customer">
       ${fld('customer_name', 'Customer name', '', 'text', 'required')}
     </div>
+
+    ${sel(
+  'partner_id',
+  'Partner',
+  [['', 'No Partner'], ...partners.map(p => [p.id, p.name])],
+  ''
+)}
 
     <h4>Items</h4>
     <div id="items">${itemRow(prods)}</div>
@@ -349,9 +435,16 @@ const act = {
   
 edit: async o => {
   const d = await api(`/orders/${o.id}`);
+  const partners = await api('/partners');
 
   dlg('Edit Order: ' + o.order_no, `
     ${fld('customer_name', 'Customer name', d.customer_name, 'text', 'required')}
+    ${sel(
+  'partner_id',
+  'Partner',
+  [['', 'No Partner'], ...partners.map(p => [p.id, p.name])],
+  d.partner_id ?? ''
+)}
     ${fld('discount', 'Discount (₹)', d.discount, 'number', 'min="0" step="0.01"')}
     ${sel('payment_status', 'Payment status', ['Unpaid', 'Partial', 'Paid'], d.payment_status)}
     ${fld('amount_paid', 'Amount paid (₹)', d.amount_paid, 'number', 'min="0" step="0.01"')}
