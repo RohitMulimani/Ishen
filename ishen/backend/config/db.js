@@ -1,3 +1,7 @@
+
+const fs = require('fs');
+const path = require('path');
+
 const mysql = require('mysql2/promise');
 require('dotenv').config();
 
@@ -6,9 +10,13 @@ const pool = mysql.createPool({
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASSWORD || '',
   database: process.env.DB_NAME || 'ishen_db',
-  waitForConnections: true,
-  connectionLimit: 10,
-  decimalNumbers: true
+
+  ssl: {
+  ca: fs.readFileSync(
+    path.join(__dirname, '../certs/tidb-ca.pem')
+  ),
+  minVersion: 'TLSv1.2'
+},
 });
 
 // Used for inventory, production and order operations (all-or-nothing)
