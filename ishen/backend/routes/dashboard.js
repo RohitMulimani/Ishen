@@ -16,8 +16,13 @@ router.get('/', async (req, res) => {
     const [recent] = await pool.query(`SELECT o.id, o.order_no, o.order_date, o.total_amount, o.profit, o.order_status, o.payment_status, c.name AS customer_name
       FROM orders o JOIN customers c ON c.id = o.customer_id ORDER BY o.id DESC LIMIT 6`);
     const [monthly] = await pool.query(`SELECT DATE_FORMAT(order_date,'%Y-%m') AS month, SUM(total_amount) AS sales, SUM(profit) AS profit, COUNT(*) AS orders
-      FROM orders WHERE order_status <> 'Cancelled' AND order_date >= DATE_SUB(CURDATE(), INTERVAL 11 MONTH) - INTERVAL (DAY(CURDATE())-1) DAY
-      GROUP BY month ORDER BY month`);
+  FROM orders
+  WHERE order_status <> 'Cancelled'
+  AND order_date >= STR_TO_DATE(
+    DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 11 MONTH), '%Y-%m-01'),
+    '%Y-%m-%d'
+  )
+  GROUP BY month ORDER BY month`);
     const [best] = await pool.query(`SELECT i.product_name, SUM(i.quantity) AS qty, SUM(i.line_total) AS revenue FROM order_items i
       JOIN orders o ON o.id = i.order_id WHERE o.order_status <> 'Cancelled' GROUP BY i.product_id, i.product_name ORDER BY qty DESC LIMIT 5`);
     res.json({
