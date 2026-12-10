@@ -483,9 +483,19 @@ edit: async o => {
   }
 };
 
+function formatOrderDate(value) {
+  if (!value) return '';
+  return new Date(value).toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata'
+  });
+}
+
   const load = async () => {
     rows = await api('/orders?' + new URLSearchParams({ search: $('#q').value, status: $('#st').value, payment: $('#pay').value }));
-    $('#tbl').innerHTML = table([['Order', r => `${esc(r.order_no)}<br><small>${String(r.order_date).slice(0, 10)}</small>`], ['Customer', r => `${esc(r.customer_name)}<br><small>${esc(r.phone)}</small>`], ['Total', r => inr(r.total_amount)], ['Profit', r => inr(r.profit)], ['Payment', r => bdg(r.payment_status)], ['Status', r => `<select data-st="${r.id}">${opts(ST, r.order_status)}</select>`], ['', r => `<div class="acts"><button class="btn sm ghost" data-a="inv" data-id="${r.id}">Invoice</button><button class="btn sm ghost" data-a="pay" data-id="${r.id}">Payment</button><button class="btn sm ghost" data-a="edit" data-id="${r.id}">Edit</button>
+    $('#tbl').innerHTML = table([['Order', r => `${esc(r.order_no)}<br><small>${formatOrderDate(r.order_date)}</small>`], ['Customer', r => `${esc(r.customer_name)}<br><small>${esc(r.phone)}</small>`], ['Total', r => inr(r.total_amount)], ['Profit', r => inr(r.profit)], ['Payment', r => bdg(r.payment_status)], ['Status', r => `<select data-st="${r.id}">${opts(ST, r.order_status)}</select>`], ['', r => `<div class="acts"><button class="btn sm ghost" data-a="inv" data-id="${r.id}">Invoice</button><button class="btn sm ghost" data-a="pay" data-id="${r.id}">Payment</button><button class="btn sm ghost" data-a="edit" data-id="${r.id}">Edit</button>
 
 <button class="btn sm danger" data-a="del" data-id="${r.id}">Delete</button></div>`]], rows);
   };
