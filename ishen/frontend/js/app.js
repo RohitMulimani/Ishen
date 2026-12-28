@@ -28,13 +28,7 @@ function modal(title, html, onSubmit, btn = 'Save') {
 }
 const ask = async (msg, fn) => { if (confirm(msg)) try { await fn(); } catch (e) { toast(e.message, 1); } };
 const dlg = (...a) => modal(...a);
-
-/* ---------- auth & routing ---------- */
-<<<<<<< HEAD:ishen/frontend/js/app.js
-const PAGES = { dashboard: 'Dashboard', inventory: 'Inventory', products: 'Products', orders: 'Orders',partners: 'Partners', calculator: 'Profit Calculator', expenses: 'Expenses' };
-=======
-const PAGES = { dashboard: 'Dashboard', inventory: 'Inventory', products: 'Products', orders: 'Orders',partners: 'Partners', calculator: 'Profit Calculator', expenses: 'Expenses', bank: 'Bank Balance'};
->>>>>>> c2d96b0 (Add bank balance tracking):frontend/js/app.js
+const PAGES = { dashboard: 'Dashboard', inventory: 'Inventory', products: 'Products', orders: 'Orders', partners: 'Partners', calculator: 'Profit Calculator', expenses: 'Expenses', bank: 'Bank Balance' };
 $('#nav').innerHTML = Object.entries(PAGES).map(([k, v]) => `<a href="#${k}" data-p="${k}">${v}</a>`).join('');
 function logout() { localStorage.removeItem('token'); $('#app').hidden = true; $('#login').hidden = false; }
 $('#out').onclick = logout; $('#burger').onclick = () => $('#side').classList.toggle('open');
