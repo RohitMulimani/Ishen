@@ -351,7 +351,12 @@ router.post('/', wrap(async (req, res) => {
         ]);
 
         const orderId = r.insertId;
-
+// Save payment in Bank Balance tracker
+await conn.query(`
+    INSERT INTO bank_order_payments (order_id, amount)
+    VALUES (?, ?)
+    ON DUPLICATE KEY UPDATE amount = VALUES(amount)
+`, [orderId, round2(paid)]);
         await conn.query(
             'UPDATE orders SET order_no = ? WHERE id = ?',
             [
@@ -454,6 +459,13 @@ router.put('/:id/payment', wrap(async (req, res) => {
         'UPDATE orders SET payment_status = ?, amount_paid = ? WHERE id = ?',
         [st, paid, req.params.id]
     );
+
+    // Update Bank Balance payment record
+await pool.query(`
+    INSERT INTO bank_order_payments (order_id, amount)
+    VALUES (?, ?)
+    ON DUPLICATE KEY UPDATE amount = VALUES(amount)
+`, [req.params.id, round2(paid)]);
 
     res.json({ message: 'Payment updated' });
 }));
@@ -598,6 +610,12 @@ router.put('/:id', wrap(async (req, res) => {
         ]);
 
         await syncStock(conn, id, status);
+        // Update Bank Balance payment record
+await conn.query(`
+    INSERT INTO bank_order_payments (order_id, amount)
+    VALUES (?, ?)
+    ON DUPLICATE KEY UPDATE amount = VALUES(amount)
+`, [id, round2(paid)]);
     });
 
     res.json({ message: 'Order updated successfully' });
