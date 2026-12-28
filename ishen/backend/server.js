@@ -25,6 +25,7 @@ app.use('/api/products', require('./routes/products'));
 app.use('/api/partners', require('./routes/partners'));
 app.use('/api/orders', require('./routes/orders'));
 app.use('/api/expenses', require('./routes/expenses'));
+app.use('/api/bank', require('./routes/bank'));
 app.use('/api/settings', require('./routes/settings'));
 app.use('/api/dashboard', require('./routes/dashboard'));
 app.use('/api/profit', require('./routes/profit'));

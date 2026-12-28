@@ -30,7 +30,11 @@ const ask = async (msg, fn) => { if (confirm(msg)) try { await fn(); } catch (e)
 const dlg = (...a) => modal(...a);
 
 /* ---------- auth & routing ---------- */
+<<<<<<< HEAD:ishen/frontend/js/app.js
 const PAGES = { dashboard: 'Dashboard', inventory: 'Inventory', products: 'Products', orders: 'Orders',partners: 'Partners', calculator: 'Profit Calculator', expenses: 'Expenses' };
+=======
+const PAGES = { dashboard: 'Dashboard', inventory: 'Inventory', products: 'Products', orders: 'Orders',partners: 'Partners', calculator: 'Profit Calculator', expenses: 'Expenses', bank: 'Bank Balance'};
+>>>>>>> c2d96b0 (Add bank balance tracking):frontend/js/app.js
 $('#nav').innerHTML = Object.entries(PAGES).map(([k, v]) => `<a href="#${k}" data-p="${k}">${v}</a>`).join('');
 function logout() { localStorage.removeItem('token'); $('#app').hidden = true; $('#login').hidden = false; }
 $('#out').onclick = logout; $('#burger').onclick = () => $('#side').classList.toggle('open');
@@ -564,19 +568,166 @@ const per = m => m.unit === 'ml' ? 100 : 1;
   $('#rep').onclick = () => rep().catch(x => toast(x.message, 1)); rep().catch(() => { });
 };
 
+
 /* ---------- expenses ---------- */
-const ECATS = ['Oil/Alcohol', 'Box/Packaging', 'Bottles', 'Stickers', 'Amazon Stuff','Travel'];
+
+const ECATS = [
+  'Oil/Alcohol',
+  'Box/Packaging',
+  'Bottles',
+  'Stickers',
+  'Amazon Stuff',
+  'Travel'
+];
+
 pages.expenses = async () => {
-  view.innerHTML = `<div class="head"><h2>Expenses</h2><button class="btn" id="add">+ Add Expense</button></div><div class="filters"><input id="q" placeholder="Search…"><select id="cat"><option value="">All categories</option>${opts(ECATS)}</select><input type="date" id="from"><input type="date" id="to"></div><div id="tot" class="card" style="margin-bottom:.8rem"></div><div id="tbl"></div>`;
+  view.innerHTML = `
+    <div class="head">
+      <h2>Expenses</h2>
+      <button class="btn" id="add">+ Add Expense</button>
+    </div>
+    <div class="filters">
+      <input id="q" placeholder="Search…">
+      <select id="cat">
+        <option value="">All categories</option>
+        ${opts(ECATS)}
+      </select>
+      <input type="date" id="from">
+      <input type="date" id="to">
+    </div>
+    <div id="tot" class="card" style="margin-bottom:.8rem"></div>
+    <div id="tbl"></div>
+  `;
+
   let rows = [];
-  const eform = e => dlg(e ? 'Edit Expense' : 'Add Expense', `${sel('category', 'Category', ECATS, e?.category)}${fld('amount', 'Amount (₹)', e?.amount, 'number', 'min="0.01" step="0.01" required')}${fld('expense_date', 'Date', e ? String(e.expense_date).slice(0, 10) : today(), 'date', 'required')}${fld('description', 'Description', e?.description)}`, async f => { await api('/expenses' + (e ? '/' + e.id : ''), { method: e ? 'PUT' : 'POST', body: form(f) }); toast('Saved'); load(); });
+
+  const eform = e => dlg(
+    e ? 'Edit Expense' : 'Add Expense',
+    `${sel('category', 'Category', ECATS, e?.category)}
+     ${fld('amount', 'Amount (₹)', e?.amount, 'number', 'min="0.01" step="0.01" required')}
+     ${fld('expense_date', 'Date', e ? String(e.expense_date).slice(0, 10) : today(), 'date', 'required')}
+     ${fld('description', 'Description', e?.description)}
+     <label style="display:flex;align-items:center;gap:8px;margin-top:12px">
+       <input type="checkbox" name="bank_deducted"
+         ${Number(e?.bank_deducted) === 1 ? 'checked' : ''}>
+       Deduct from Bank Balance
+     </label>`,
+    async f => {
+      const data = form(f);
+      data.bank_deducted =
+        f.elements.namedItem('bank_deducted').checked ? 1 : 0;
+
+      await api('/expenses' + (e ? '/' + e.id : ''), {
+        method: e ? 'PUT' : 'POST',
+        body: data
+      });
+
+      toast('Saved');
+      await load();
+    }
+  );
+
   const load = async () => {
-    const d = await api('/expenses?' + new URLSearchParams({ search: $('#q').value, category: $('#cat').value, from: $('#from').value, to: $('#to').value }));
-    rows = d.expenses; $('#tot').innerHTML = `<small>Total (filtered)</small><b>${inr(d.total)}</b>`;
-    $('#tbl').innerHTML = table([['Date', r => String(r.expense_date).slice(0, 10)], ['Category', r => r.category], ['Description', r => esc(r.description)], ['Amount', r => inr(r.amount)], ['', r => `<div class="acts"><button class="btn sm ghost" data-a="e" data-id="${r.id}">Edit</button><button class="btn sm danger" data-a="d" data-id="${r.id}">Delete</button></div>`]], rows);
+    const d = await api('/expenses?' + new URLSearchParams({
+      search: $('#q').value,
+      category: $('#cat').value,
+      from: $('#from').value,
+      to: $('#to').value
+    }));
+
+    rows = d.expenses;
+
+    $('#tot').innerHTML =
+      `<small>Total (filtered)</small><b>${inr(d.total)}</b>`;
+
+    $('#tbl').innerHTML = table([
+      ['Date', r => String(r.expense_date).slice(0, 10)],
+      ['Category', r => r.category],
+      ['Description', r => esc(r.description)],
+      ['Amount', r => inr(r.amount)],
+      ['Bank Deduction', r =>
+        Number(r.bank_deducted) === 1 ? 'Yes' : 'No'
+      ],
+      ['', r => `
+        <div class="acts">
+          <button class="btn sm ghost" data-a="e" data-id="${r.id}">Edit</button>
+          <button class="btn sm danger" data-a="d" data-id="${r.id}">Delete</button>
+        </div>
+      `]
+    ], rows);
   };
-  $('#tbl').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; const r = rows.find(x => x.id == b.dataset.id); b.dataset.a === 'e' ? eform(r) : ask('Delete this expense?', async () => { await api('/expenses/' + r.id, { method: 'DELETE' }); toast('Deleted'); load(); }); };
-  $('#add').onclick = () => eform();['#q', '#cat', '#from', '#to'].forEach(s => $(s).oninput = load); load();
+
+  $('#tbl').onclick = e => {
+    const b = e.target.closest('[data-a]');
+    if (!b) return;
+
+    const r = rows.find(x => x.id == b.dataset.id);
+
+    if (b.dataset.a === 'e') {
+      eform(r);
+    } else {
+      ask('Delete this expense?', async () => {
+        await api('/expenses/' + r.id, { method: 'DELETE' });
+        toast('Deleted');
+        await load();
+      });
+    }
+  };
+
+  $('#add').onclick = () => eform();
+
+  ['#q', '#cat', '#from', '#to'].forEach(s => {
+    $(s).oninput = load;
+  });
+
+  await load();
 };
+
+
+/* ---------- bank balance ---------- */
+
+
+pages.bank = async () => {
+  const d = await api('/bank');
+
+  view.innerHTML = `
+    <div class="head">
+      <h2>Bank Balance</h2>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <small>Current Bank Balance</small>
+        <b style="color:#6fcf97">${inr(d.current_balance)}</b>
+      </div>
+
+      <div class="card">
+        <small>Starting Balance</small>
+        <b>${inr(d.opening_balance)}</b>
+      </div>
+
+      <div class="card">
+        <small>New Order Payments</small>
+        <b style="color:#6fcf97">${inr(d.total_received)}</b>
+      </div>
+
+      <div class="card">
+        <small>Bank Expenses</small>
+        <b style="color:#e57373">${inr(d.total_expenses)}</b>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:1rem">
+      <h3>Balance Calculation</h3>
+      <p>Starting Balance: ${inr(d.opening_balance)}</p>
+      <p>New Payments: + ${inr(d.total_received)}</p>
+      <p>Bank Expenses: - ${inr(d.total_expenses)}</p>
+      <hr>
+      <h3>Current Balance: ${inr(d.current_balance)}</h3>
+    </div>
+  `;
+};
+
+
 
 start();
